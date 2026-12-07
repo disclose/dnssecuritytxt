@@ -10,7 +10,7 @@
   var q = new URLSearchParams(location.search), f = new URLSearchParams(location.hash.slice(1));
   var pick = function (k) { return f.get(k) || q.get(k); };
   try { sessionStorage.setItem("dnssec-oauth-return", JSON.stringify({ code: pick("code"), access_token: pick("access_token"), state: pick("state"), error: pick("error") })); } catch (e) {}
-  location.replace("/?oauth=done#generator");
+  location.replace("/?oauth=done");
 })();
 </script>
 </body></html>
