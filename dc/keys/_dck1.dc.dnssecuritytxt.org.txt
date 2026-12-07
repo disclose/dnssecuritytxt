@@ -1,0 +1,3 @@
+; Publish each line as a TXT record at _dck1.dc.dnssecuritytxt.org
+p=1,a=RS256,d=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtwKbW3oogIgxAuEsdg/u+PP8HJ4SbOvhYTmIzHzcX6I2Dipf4kaPlmSFhJf5nesyzyAfPXapCS7iDHBW+KagCDhpagR7/SxdORSfL7ixbJ8EZjLvh0BG/FIL9RwL6rNU5axfOwAeJxduTG9ozEzd+/IqS5NT
+p=2,a=RS256,d=QM6TTsOoAL+qGJ5fMIXRMYPCwDTbtXE/OJVHdyUCjuHQJ39+YM35wJh7w7oNhNJflckwTQ4heZYk9Cde3OTBfnyTEtO22/Cz63Zrzkc2lnoWXO3lePvphBrtaSufznX/IdMdQ/mbqHIh7fNnQNbGryKkNkpSBQ4a/Lv8K7K5GTf8QOT6Xem5LF2Y7QIDAQAB

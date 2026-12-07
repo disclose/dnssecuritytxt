@@ -107,6 +107,25 @@ td code{white-space:nowrap;}
 .wild-note{font-size:14px; color:var(--muted); margin-top:20px;}
 
 /* generator */
+.step-h{display:flex; align-items:center; gap:10px; font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--accent-deep); margin:0 0 12px;}
+.step-n{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff; font-size:12px;}
+.pub-grid{display:grid; grid-template-columns:1.2fr 1fr; gap:22px; margin-top:28px; align-items:start;}
+.pub-grid>*{min-width:0;}
+.pub-step{background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px 24px;}
+.pub-out{font-size:14px; margin:10px 0 0;}
+.pub-out:empty{display:none;}
+.oneclick{margin-top:14px;}
+.oneclick .btn{cursor:pointer; font:inherit; font-weight:700;}
+.pick-l{display:block; font-size:13px; font-weight:700; margin:18px 0 6px;}
+#g-recipe-pick{font:inherit; font-size:14px; padding:8px 10px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
+#g-recipes{margin-top:14px;}
+#g-recipes .blk{border-color:var(--bg-deep);}
+.vlist{list-style:none; padding:0; margin:10px 0 0;}
+.vlist li{font-size:13px; padding:7px 10px; border-radius:8px; margin-bottom:6px; overflow-wrap:anywhere;}
+.vlist li strong{margin-right:6px;}
+.vlist li.ok{background:#ecfdf5; color:#065f46;}
+.vlist li.miss{background:#fef2f2; color:#991b1b;}
+.vlist li.extra{background:#fffbeb; color:#92400e;}
 .gen-grid{display:grid; grid-template-columns:1fr 1.2fr; gap:22px; margin-top:8px; align-items:start;}
 .gen-grid>*{min-width:0;}
 .gen-form{background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px 24px;}
@@ -155,6 +174,7 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
   .cards{grid-template-columns:1fr;}
   .deploy-grid{grid-template-columns:1fr;}
   .gen-grid{grid-template-columns:1fr;}
+  .pub-grid{grid-template-columns:1fr;}
   .adopter{grid-template-columns:1fr; gap:8px;}
   footer .wrap{grid-template-columns:1fr; gap:24px;}
   .nav .links{display:none;}
@@ -306,7 +326,8 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
   <div class="wrap">
     <p class="eyebrow">Generator</p>
     <h2>Generate your records</h2>
-    <p class="sec-lede">Fill in your details and copy the records straight into your DNS provider. Everything runs in your browser; nothing you type leaves this page.</p>
+    <p class="sec-lede">Fill in your details, then publish them at your DNS provider: in one click where your provider supports it, with a ready-made command, or by hand. What you type stays in this page until you press a button below. Finding your provider and checking your records look up public DNS through Cloudflare (1.1.1.1), with Google Public DNS as a second check. One-click sends your domain and contact details to our signing service and then to your DNS provider, where you approve them.</p>
+    <p class="step-h"><span class="step-n">1</span> Configure</p>
     <div class="gen-grid">
       <div class="gen-form">
         <label for="g-domain">Domain</label>
@@ -351,9 +372,33 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
         </div>
       </div>
     </div>
+
+    <div id="g-pub" class="pub-grid">
+      <div class="pub-step">
+        <p class="step-h"><span class="step-n">2</span> Publish</p>
+        <p class="hint">The records table and BIND zone file above always work. To go faster, find out where your DNS is hosted.</p>
+        <button id="g-detect" type="button" class="gen-add">Find my DNS provider</button>
+        <p id="g-detect-out" class="pub-out" aria-live="polite"></p>
+        <div id="g-oneclick" class="oneclick" hidden>
+          <button id="g-oneclick-btn" type="button" class="btn primary">Add to <span id="g-oneclick-name">your provider</span></button>
+          <p class="hint">You sign in at your DNS provider and approve the records there. We never see your DNS login.</p>
+        </div>
+        <p id="g-oneclick-msg" class="pub-out" aria-live="polite"></p>
+        <label for="g-recipe-pick" class="pick-l">Commands for</label>
+        <select id="g-recipe-pick"><option value="">Choose a provider</option></select>
+        <div id="g-recipes" class="gen-out"></div>
+      </div>
+      <div class="pub-step">
+        <p class="step-h"><span class="step-n">3</span> Verify</p>
+        <p class="hint">Looks up <code>_security</code> for your domain in public DNS and compares it with the records above.</p>
+        <button id="g-verify" type="button" class="gen-add">Check my records</button>
+        <div id="g-verify-out" class="pub-out" aria-live="polite"></div>
+      </div>
+    </div>
   </div>
 </section>
 
+<script src="publish.js"></script>
 <script>
 (function(){
   "use strict";
@@ -435,10 +480,29 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
       rowsEl.appendChild(tr);
     }
     var bind=[];
-    for(i=0;i<recs.length;i++) bind.push(owner+".  300  IN  TXT  \""+recs[i]+"\"");
+    for(i=0;i<recs.length;i++) bind.push(window.DNSSEC ? window.DNSSEC.bindLine(owner, recs[i], 300) : owner+".  300  IN  TXT  \""+recs[i]+"\"");
     bindEl.textContent = bind.join("\n");
     digEl.textContent = "dig +short TXT "+owner;
+    current = { domain: domain, domainTyped: touched && !!cleanDomain(domainEl.value), real: touched && !!cleanDomain(domainEl.value) && contacts.length>0,
+      contacts: contacts, policy: policy, expires: expires, expiresDate: expEl.value, recs: recs, warnings: warns };
+    for(i=0;i<listeners.length;i++) listeners[i]();
   }
+  var current=null, listeners=[];
+  window.dnssecGen = {
+    get: function(){ return current; },
+    onChange: function(f){ listeners.push(f); },
+    set: function(s){
+      domainEl.value = s.domain||"";
+      var rows=contactsEl.querySelectorAll(".gen-row"), k;
+      for(k=1;k<rows.length;k++) rows[k].remove();
+      var cs=s.contacts||[];
+      contactsEl.querySelector("input").value = cs[0]||"";
+      for(k=1;k<cs.length;k++){ makeRow(); var ins=contactsEl.querySelectorAll("input"); ins[ins.length-1].value=cs[k]; }
+      policyEl.value = s.policy||"";
+      if(s.expiresDate) expEl.value = s.expiresDate;
+      touched=true; render();
+    }
+  };
 
   function onInput(){ touched=true; render(); }
 

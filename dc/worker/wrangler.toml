@@ -1,0 +1,17 @@
+# Not deployed. Deploy only after Casey's go (deploy via the Cloudflare REST API from jarvis; wrangler hangs there).
+name = "dnssecuritytxt-dc"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+account_id = "SET_DISCLOSE_IO_ACCOUNT_ID"
+routes = [{ pattern = "dc.dnssecuritytxt.org", custom_domain = true }]
+
+[vars]
+ALLOWED_ORIGINS = "https://dnssecuritytxt.org"
+
+# Secret, never in this file: DC_PRIVATE_KEY (PKCS#8 PEM)
+
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }

@@ -1,0 +1,22 @@
+{
+  "providerId": "dnssecuritytxt.org",
+  "providerName": "dnssecuritytxt (disclose.io)",
+  "serviceId": "security-txt",
+  "serviceName": "Security contact records (dnssecuritytxt)",
+  "version": 1,
+  "logoUrl": "https://dnssecuritytxt.org/favicon.png",
+  "description": "Publishes your vulnerability disclosure contact, policy and expiry date as TXT records at _security, so security researchers can find how to report a problem to you. Standard: https://dnssecuritytxt.org",
+  "variableDescription": "contact1-3: security_contact URIs (mailto: or https:); policy: security_policy URL; expires: RFC 3339 expiry timestamp",
+  "syncBlock": false,
+  "syncPubKeyDomain": "dc.dnssecuritytxt.org",
+  "syncRedirectDomain": "dnssecuritytxt.org",
+  "warnPhishing": true,
+  "hostRequired": false,
+  "records": [
+    { "groupId": "c1", "type": "TXT", "host": "_security", "data": "security_contact=%contact1%", "ttl": 3600, "txtConflictMatchingMode": "Prefix", "txtConflictMatchingPrefix": "security_" },
+    { "groupId": "c2", "type": "TXT", "host": "_security", "data": "security_contact=%contact2%", "ttl": 3600, "txtConflictMatchingMode": "Prefix", "txtConflictMatchingPrefix": "security_" },
+    { "groupId": "c3", "type": "TXT", "host": "_security", "data": "security_contact=%contact3%", "ttl": 3600, "txtConflictMatchingMode": "Prefix", "txtConflictMatchingPrefix": "security_" },
+    { "groupId": "p", "type": "TXT", "host": "_security", "data": "security_policy=%policy%", "ttl": 3600, "txtConflictMatchingMode": "Prefix", "txtConflictMatchingPrefix": "security_" },
+    { "groupId": "e", "type": "TXT", "host": "_security", "data": "security_expires=%expires%", "ttl": 3600, "txtConflictMatchingMode": "Prefix", "txtConflictMatchingPrefix": "security_" }
+  ]
+}
