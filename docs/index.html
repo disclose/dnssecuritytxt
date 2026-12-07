@@ -115,6 +115,7 @@ td code{white-space:nowrap;}
 .pub-out{font-size:14px; margin:10px 0 0;}
 .pub-out:empty{display:none;}
 .oneclick{margin-top:14px;}
+.oneclick .btn{margin:0 8px 10px 0;}
 .oneclick .btn{cursor:pointer; font:inherit; font-weight:700;}
 .pick-l{display:block; font-size:13px; font-weight:700; margin:18px 0 6px;}
 #g-recipe-pick{font:inherit; font-size:14px; padding:8px 10px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--ink);}
@@ -326,7 +327,7 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
   <div class="wrap">
     <p class="eyebrow">Generator</p>
     <h2>Generate your records</h2>
-    <p class="sec-lede">Fill in your details, then publish them at your DNS provider: in one click where your provider supports it, with a ready-made command, or by hand. What you type stays in this page until you press a button below. Finding your provider and checking your records look up public DNS through Cloudflare (1.1.1.1), with Google Public DNS as a second check. One-click sends your domain and contact details to our signing service and then to your DNS provider, where you approve them.</p>
+    <p class="sec-lede">Fill in your details, then publish them at your DNS provider: in one click where your provider supports it, with a ready-made command, or by hand. What you type stays in this page until you press a button below. Finding your provider and checking your records look up public DNS through Cloudflare (1.1.1.1), with Google Public DNS as a second check. One-click and Deploy send your domain and contact details to our signing service and to your DNS provider, where you sign in and approve them. For Cloudflare, the access you approve passes through our signing service for that one change and is handed straight back; nothing is stored.</p>
     <p class="step-h"><span class="step-n">1</span> Configure</p>
     <div class="gen-grid">
       <div class="gen-form">
@@ -379,6 +380,14 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
         <p class="hint">The records table and BIND zone file above always work. To go faster, find out where your DNS is hosted.</p>
         <button id="g-detect" type="button" class="gen-add">Find my DNS provider</button>
         <p id="g-detect-out" class="pub-out" aria-live="polite"></p>
+        <div id="g-deploy" class="oneclick" hidden>
+          <button id="g-cf-btn" type="button" class="btn primary" hidden>Deploy to Cloudflare</button>
+          <button id="g-aws-btn" type="button" class="btn primary" hidden>Deploy with AWS</button>
+          <p id="g-deploy-note" class="hint"></p>
+          <p id="g-deploy-msg" class="pub-out" aria-live="polite"></p>
+          <div id="g-deploy-plan"></div>
+          <button id="g-deploy-go" type="button" class="btn primary" hidden>Continue to Cloudflare sign-in</button>
+        </div>
         <div id="g-oneclick" class="oneclick" hidden>
           <button id="g-oneclick-btn" type="button" class="btn primary">Add to <span id="g-oneclick-name">your provider</span></button>
           <p class="hint">You sign in at your DNS provider and approve the records there. We never see your DNS login.</p>

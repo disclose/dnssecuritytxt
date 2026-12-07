@@ -36,3 +36,9 @@ The browser code is `docs/publish.js`. This folder holds what one-click needs on
 ## Tests
 
 `bun test` from the repo root runs `tests/publish.test.ts` (browser helpers) and `dc/worker/test/lib.test.ts` (validation, query building, signing round trip).
+
+## Sign-in deploys (branch one-click-deploy, local, 2026-12-07)
+
+- **Deploy to Cloudflare** (OAuth, PKCE public client, scopes `zone.read dns.read dns.write`, checked against Cloudflare's live scope list). The page shows the add/remove/keep plan first, the visitor signs in at Cloudflare, `docs/cf-return.html` (no analytics) hands the code back, and the Worker's `POST /cf/apply` exchanges it, writes only TXT at `_security.<name>` (adds first, then removes stale `security_` values, never touches other TXT), then revokes the token. Off until `CF_CLIENT_ID` is set; `GET /cf/config` tells the page.
+- **Deploy with AWS** (CloudFormation create-review link, template `dc/aws/dnssecuritytxt-route53.template.json`). Only offered when `_security` has no records yet, because CloudFormation can't create over an existing record set; otherwise the AWS CLI UPSERT is shown. Off until `CONFIG.awsTemplateURL` points at a public S3 copy.
+- Not built yet: Google Cloud DNS and Azure (each needs its own OAuth app registration).

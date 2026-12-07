@@ -1,0 +1,47 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "dnssecuritytxt: publishes security contact TXT records at _security in a Route 53 hosted zone. See https://dnssecuritytxt.org. Deleting this stack removes the records.",
+  "Metadata": {
+    "AWS::CloudFormation::Interface": {
+      "ParameterGroups": [
+        { "Label": { "default": "Where" }, "Parameters": ["HostedZoneName", "RecordName"] },
+        { "Label": { "default": "What researchers will see" }, "Parameters": ["Contact1", "Contact2", "Contact3", "Policy", "Expires"] }
+      ]
+    }
+  },
+  "Parameters": {
+    "HostedZoneName": { "Type": "String", "Description": "Your hosted zone, with a trailing dot (example.com.)", "AllowedPattern": "^([a-z0-9-]+\\.)+$", "ConstraintDescription": "Lowercase hostname ending in a dot." },
+    "RecordName": { "Type": "String", "Description": "The record name, with a trailing dot (_security.example.com.)", "AllowedPattern": "^_security\\.([a-z0-9-]+\\.)+$", "ConstraintDescription": "Must start with _security. and end in a dot." },
+    "Contact1": { "Type": "String", "Description": "security_contact: mailto: address or https:// URL", "AllowedPattern": "^(mailto:|https://)[^\"\\s\\\\]+$", "MaxLength": 238 },
+    "Contact2": { "Type": "String", "Default": "", "Description": "Optional second contact", "AllowedPattern": "^$|^(mailto:|https://)[^\"\\s\\\\]+$", "MaxLength": 238 },
+    "Contact3": { "Type": "String", "Default": "", "Description": "Optional third contact", "AllowedPattern": "^$|^(mailto:|https://)[^\"\\s\\\\]+$", "MaxLength": 238 },
+    "Policy": { "Type": "String", "Default": "", "Description": "Optional security_policy: https:// URL", "AllowedPattern": "^$|^https://[^\"\\s\\\\]+$", "MaxLength": 239 },
+    "Expires": { "Type": "String", "Description": "security_expires: RFC 3339 UTC, under a year out (2027-06-01T00:00:00Z)", "AllowedPattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$" }
+  },
+  "Conditions": {
+    "HasContact2": { "Fn::Not": [{ "Fn::Equals": [{ "Ref": "Contact2" }, ""] }] },
+    "HasContact3": { "Fn::Not": [{ "Fn::Equals": [{ "Ref": "Contact3" }, ""] }] },
+    "HasPolicy": { "Fn::Not": [{ "Fn::Equals": [{ "Ref": "Policy" }, ""] }] }
+  },
+  "Resources": {
+    "SecurityTxt": {
+      "Type": "AWS::Route53::RecordSet",
+      "Properties": {
+        "HostedZoneName": { "Ref": "HostedZoneName" },
+        "Name": { "Ref": "RecordName" },
+        "Type": "TXT",
+        "TTL": "3600",
+        "ResourceRecords": [
+          { "Fn::Sub": "\"security_contact=${Contact1}\"" },
+          { "Fn::If": ["HasContact2", { "Fn::Sub": "\"security_contact=${Contact2}\"" }, { "Ref": "AWS::NoValue" }] },
+          { "Fn::If": ["HasContact3", { "Fn::Sub": "\"security_contact=${Contact3}\"" }, { "Ref": "AWS::NoValue" }] },
+          { "Fn::If": ["HasPolicy", { "Fn::Sub": "\"security_policy=${Policy}\"" }, { "Ref": "AWS::NoValue" }] },
+          { "Fn::Sub": "\"security_expires=${Expires}\"" }
+        ]
+      }
+    }
+  },
+  "Outputs": {
+    "Record": { "Description": "Check it with dig +short TXT", "Value": { "Ref": "RecordName" } }
+  }
+}

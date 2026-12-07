@@ -3,9 +3,12 @@
 // POST /dc/sign  {domain, host, contacts[], policy, expires} -> { url }
 // Stateless. Logs nothing about the request beyond the outcome.
 import { PROVIDER_ID, SERVICE_ID, applyBase, applyQuery, check, importPrivateKey, isHostname, signedUrl } from "./lib";
+import { CF_SCOPES, cfApply, type ApplyBody } from "./cf";
 
 interface Env {
   DC_PRIVATE_KEY: string;            // PKCS#8 PEM, set with a Worker secret
+  CF_CLIENT_ID?: string;             // Cloudflare OAuth public client (PKCE, no secret)
+  CF_REDIRECT_URIS?: string;         // comma list; must match the client's registered redirect URLs
   ALLOWED_ORIGINS?: string;          // comma list; default https://dnssecuritytxt.org
   RATE_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
@@ -81,6 +84,18 @@ export default {
       const url2 = await signedUrl(applyBase(s.urlSyncUX), applyQuery(c.req), await keyCache);
       console.log(JSON.stringify({ event: "signed", provider: s.providerId || "unknown" }));
       return json({ url: url2 }, 200, h);
+    }
+
+    if (req.method === "GET" && url.pathname === "/cf/config") {
+      return json({ clientId: env.CF_CLIENT_ID || null, scopes: CF_SCOPES, authorize: "https://dash.cloudflare.com/oauth2/auth" }, 200, h);
+    }
+
+    if (req.method === "POST" && url.pathname === "/cf/apply") {
+      let body: ApplyBody;
+      try { body = (await req.json()) as ApplyBody; } catch { return json({ error: "Bad request." }, 400, h); }
+      const r = await cfApply(body, env, Date.now());
+      console.log(JSON.stringify({ event: "cf-apply", ok: r.ok, status: r.ok ? 200 : r.status }));
+      return r.ok ? json(r, 200, h) : json({ error: r.error }, r.status, h);
     }
 
     return json({ error: "Not found." }, 404, h);

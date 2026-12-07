@@ -23,7 +23,11 @@
       { name: "Cloudflare", url: "https://cloudflare-dns.com/dns-query" },
       { name: "Google", url: "https://dns.google/resolve" }
     ],
-    maxOneClickContacts: 3
+    maxOneClickContacts: 3,
+    // AWS CloudFormation template in a public S3 bucket (empty until hosted).
+    awsTemplateURL: "",
+    awsPreviewTemplateURL: "https://dnssecuritytxt-templates.s3.amazonaws.com/route53.json",
+    cfReturnPath: "/cf-return.html"
   };
 
   // ---------------------------------------------------------------- providers
@@ -229,8 +233,57 @@
     return g.join(",");
   }
 
+  // ---------------------------------------------------------------- sign-in deploys
+  function awsStackName(domain) {
+    var n = ("dnssecuritytxt-" + domain.toLowerCase().replace(/[^a-z0-9]+/g, "-")).replace(/-+$/, "");
+    return n.slice(0, 128);
+  }
+  // CloudFormation create-review link (AWS docs: quick-create links).
+  function awsLaunchUrl(templateURL, ctx) {
+    var q = [
+      ["templateURL", templateURL],
+      ["stackName", awsStackName(ctx.domain)],
+      ["param_HostedZoneName", ctx.zone + "."],
+      ["param_RecordName", ctx.owner + "."],
+      ["param_Contact1", ctx.contacts[0] || ""],
+      ["param_Contact2", ctx.contacts[1] || ""],
+      ["param_Contact3", ctx.contacts[2] || ""],
+      ["param_Policy", ctx.policy || ""],
+      ["param_Expires", ctx.expires]
+    ].map(function (kv) { return kv[0] + "=" + encodeURIComponent(kv[1]); }).join("&");
+    return "https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/create/review?" + q;
+  }
+  // Plan shown before sign-in: what a replace-style deploy will do.
+  function deployPlan(desired, published) {
+    var sec = published.filter(function (v) { return /^security_/.test(v); });
+    return {
+      add: desired.filter(function (v) { return sec.indexOf(v) < 0; }),
+      remove: sec.filter(function (v) { return desired.indexOf(v) < 0; }),
+      keep: desired.filter(function (v) { return sec.indexOf(v) >= 0; })
+    };
+  }
+  function b64url(bytes) {
+    var s = "", i;
+    for (i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function randomString(n) {
+    var a = new Uint8Array(n); crypto.getRandomValues(a); return b64url(a);
+  }
+  function pkceChallenge(verifier) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)).then(function (d) { return b64url(new Uint8Array(d)); });
+  }
+  function cfAuthorizeUrl(o) {
+    return o.authorize + "?" + [
+      ["response_type", "code"], ["client_id", o.clientId], ["redirect_uri", o.redirect],
+      ["scope", o.scopes], ["state", o.state], ["code_challenge", o.challenge], ["code_challenge_method", "S256"]
+    ].map(function (kv) { return kv[0] + "=" + encodeURIComponent(kv[1]); }).join("&");
+  }
+
   var api = {
-    CONFIG: CONFIG, PROVIDERS: PROVIDERS, RECIPE_PROVIDERS: RECIPE_PROVIDERS,
+    CONFIG: CONFIG,
+    awsStackName: awsStackName, awsLaunchUrl: awsLaunchUrl, deployPlan: deployPlan,
+    b64url: b64url, pkceChallenge: pkceChallenge, cfAuthorizeUrl: cfAuthorizeUrl, PROVIDERS: PROVIDERS, RECIPE_PROVIDERS: RECIPE_PROVIDERS,
     providerFromNS: providerFromNS, providerById: providerById,
     splitTxt: splitTxt, quoteChunks: quoteChunks, bindLine: bindLine,
     parseTxtData: parseTxtData, txtAnswers: txtAnswers, zoneFromSoa: zoneFromSoa, nsAnswers: nsAnswers,
@@ -336,7 +389,8 @@
       $("g-recipe-pick").value = p && RECIPE_PROVIDERS.indexOf(p.id) >= 0 ? p.id : "";
       renderRecipes($("g-recipe-pick").value);
       showOneClick(false);
-      if (p && detected.dc && oneClickEnabled(p.id) && g.contacts.length <= CONFIG.maxOneClickContacts) {
+      renderDeploy();
+      if (p && p.id !== "cloudflare" && detected.dc && oneClickEnabled(p.id) && g.contacts.length <= CONFIG.maxOneClickContacts) {
         return fetch(CONFIG.worker + "/dc/check?domain=" + encodeURIComponent(zone))
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (c) {
@@ -346,6 +400,124 @@
           .catch(function () {});
       }
     }).catch(function (e) { out.textContent = e.message; });
+  }
+
+  // ------------------------------------------------ deploy buttons (Cloudflare OAuth, AWS)
+  var cfConfig = null, pendingPlan = null, deployGen = 0;
+  function getCfConfig() {
+    if (cfConfig) return Promise.resolve(cfConfig);
+    return fetch(CONFIG.worker + "/cf/config").then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { cfConfig = j || { clientId: null }; return cfConfig; }, function () { cfConfig = { clientId: null }; return cfConfig; });
+  }
+  function publishedNow(owner) {
+    return doh("TXT", owner, 0).then(txtAnswers, function () { return []; });
+  }
+  function clearDeploy() {
+    deployGen++;
+    $("g-deploy").hidden = true; $("g-cf-btn").hidden = true; $("g-aws-btn").hidden = true;
+    $("g-deploy-plan").textContent = ""; $("g-deploy-go").hidden = true; $("g-deploy-msg").textContent = "";
+    pendingPlan = null;
+  }
+  function renderDeploy() {
+    clearDeploy();
+    var g = gen();
+    if (!detected || !detected.provider || !g || !g.real) return;
+    var id = detected.provider.id, owner = "_security." + g.domain, my = deployGen;
+    if (id === "cloudflare") {
+      getCfConfig().then(function (c) {
+        if (my !== deployGen) return;
+        if (!(c && c.clientId) && !preview()) return;
+        $("g-deploy").hidden = false; $("g-cf-btn").hidden = false;
+        $("g-deploy-note").textContent = "You sign in at Cloudflare and approve DNS access for this one change. Our signing service uses that access once to write only the _security records shown below, then hands it back. Nothing is stored.";
+        if (!(c && c.clientId)) $("g-deploy-msg").textContent = "Preview: the Cloudflare sign-in app isn't set up on this server yet.";
+      });
+    } else if (id === "route53") {
+      publishedNow(owner).then(function (pub) {
+        if (my !== deployGen) return;
+        $("g-deploy").hidden = false;
+        if (pub.length) {
+          $("g-deploy-note").textContent = "_security." + g.domain + " already has TXT records, and CloudFormation can't create over an existing record set. Use the AWS CLI command below: it replaces the whole set in one step.";
+          return;
+        }
+        if (!CONFIG.awsTemplateURL && !preview()) { $("g-deploy").hidden = true; return; }
+        $("g-aws-btn").hidden = false;
+        $("g-deploy-note").textContent = "Opens the AWS console in a new tab with your records filled in. Sign in, review, and choose Create stack. When the stack shows CREATE_COMPLETE, come back and press Check my records. Deleting the stack later removes the records.";
+        if (!CONFIG.awsTemplateURL) $("g-deploy-msg").textContent = "Preview: the template isn't hosted yet, so AWS will say it can't load it.";
+      });
+    }
+  }
+  function showPlan(plan) {
+    var box = $("g-deploy-plan"); box.textContent = "";
+    var ul = el("ul", "vlist");
+    plan.add.forEach(function (v) { var li = el("li", "ok"); li.appendChild(el("strong", null, "Add ")); li.appendChild(el("code", null, v)); ul.appendChild(li); });
+    plan.remove.forEach(function (v) { var li = el("li", "miss"); li.appendChild(el("strong", null, "Remove ")); li.appendChild(el("code", null, v)); ul.appendChild(li); });
+    plan.keep.forEach(function (v) { var li = el("li", "extra"); li.appendChild(el("strong", null, "Keep ")); li.appendChild(el("code", null, v)); ul.appendChild(li); });
+    box.appendChild(ul);
+  }
+  function cfDeployStart() {
+    var g = gen();
+    if (!g || g.warnings.length) { $("g-deploy-msg").textContent = "Fix the warnings above first."; return; }
+    $("g-deploy-msg").textContent = "Checking what's published now...";
+    publishedNow("_security." + g.domain).then(function (pub) {
+      pendingPlan = deployPlan(g.recs, pub);
+      showPlan(pendingPlan);
+      if (!pendingPlan.add.length && !pendingPlan.remove.length) { $("g-deploy-msg").textContent = "Your records already match. Nothing to deploy."; return; }
+      $("g-deploy-msg").textContent = "Here's what will change at _security." + g.domain + ". Other TXT records there are left alone.";
+      $("g-deploy-go").hidden = false;
+    });
+  }
+  function cfDeployGo() {
+    var g = gen(), c = cfConfig || {};
+    if (!c.clientId) { $("g-deploy-msg").textContent = "Preview: the Cloudflare sign-in app isn't set up yet, so this stops here."; return; }
+    var verifier = randomString(48), state = randomString(24);
+    var redirect = location.origin + CONFIG.cfReturnPath;
+    pkceChallenge(verifier).then(function (challenge) {
+      try {
+        sessionStorage.setItem("dnssec-cf", JSON.stringify({ verifier: verifier, state: state, redirect: redirect, zone: detected.zone,
+          host: hostBelowZone(g.domain, detected.zone), preview: preview(), at: Date.now() }));
+      } catch (e) {}
+      saveState(g);
+      track("dnssec_deploy_clicked", { provider: "cloudflare", route: "oauth" });
+      location.assign(cfAuthorizeUrl({ authorize: c.authorize, clientId: c.clientId, redirect: redirect, scopes: c.scopes, state: state, challenge: challenge }));
+    });
+  }
+  function awsDeploy() {
+    var g = gen();
+    if (!g || g.warnings.length) { $("g-deploy-msg").textContent = "Fix the warnings above first."; return; }
+    if (g.contacts.length > CONFIG.maxOneClickContacts) { $("g-deploy-msg").textContent = "The AWS button supports up to 3 contacts. Use the AWS CLI command below."; return; }
+    var url = awsLaunchUrl(CONFIG.awsTemplateURL || CONFIG.awsPreviewTemplateURL, { domain: g.domain, zone: detected.zone, owner: "_security." + g.domain,
+      contacts: g.contacts, policy: g.policy, expires: g.expires });
+    track("dnssec_deploy_clicked", { provider: "route53", route: "cloudformation" });
+    window.open(url, "_blank", "noopener");
+    $("g-deploy-msg").textContent = "AWS opened in a new tab. Come back here and press Check my records once the stack is created.";
+  }
+  function handleCfReturn() {
+    if (!/[?&]cf=done\b/.test(location.search)) return false;
+    var ret = null, st = null;
+    try { ret = JSON.parse(sessionStorage.getItem("dnssec-cf-return") || "null"); st = JSON.parse(sessionStorage.getItem("dnssec-cf") || "null"); } catch (e) {}
+    sessionStorage.removeItem("dnssec-cf-return"); sessionStorage.removeItem("dnssec-cf");
+    var s = loadState();
+    if (s && root.dnssecGen) root.dnssecGen.set(s);
+    history.replaceState(null, "", location.pathname + (st && st.preview ? "?dc=preview" : "") + "#generator");
+    var gs = $("generator"); if (gs) gs.scrollIntoView();
+    var msg = $("g-oneclick-msg");
+    if (!ret || !st || Date.now() - st.at > 900000) { msg.textContent = "The Cloudflare sign-in expired. Start again."; return true; }
+    if (ret.error) { msg.textContent = ret.error === "access_denied" ? "Cancelled at Cloudflare. Nothing was changed." : "Cloudflare reported an error (" + ret.error + "). Nothing was changed."; track("dnssec_deploy_return", { provider: "cloudflare", result: ret.error === "access_denied" ? "cancelled" : "error" }); return true; }
+    if (ret.state !== st.state) { msg.textContent = "The sign-in didn't match this page. Nothing was changed. Start again."; return true; }
+    var g = gen();
+    msg.textContent = "Writing your records at Cloudflare...";
+    fetch(CONFIG.worker + "/cf/apply", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: ret.code, code_verifier: st.verifier, redirect_uri: st.redirect, domain: st.zone, host: st.host,
+        contacts: g.contacts, policy: g.policy || null, expires: g.expires }) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Deploy failed."); return j; }); })
+      .then(function (j) {
+        msg.textContent = "Done at Cloudflare: " + j.added.length + " added, " + j.removed.length + " removed, " + j.kept.length + " already right." +
+          (j.revoked ? " Access handed back." : " Couldn't confirm the access was handed back; it expires on its own.");
+        track("dnssec_deploy_return", { provider: "cloudflare", result: "applied" });
+        detect().then(function () { verify(1); });
+      })
+      .catch(function (e) { msg.textContent = e.message; track("dnssec_deploy_return", { provider: "cloudflare", result: "error" }); });
+    return true;
   }
 
   function saveState(g) {
@@ -442,17 +614,20 @@
     $("g-detect").addEventListener("click", detect);
     $("g-verify").addEventListener("click", function () { verify(0); });
     $("g-oneclick-btn").addEventListener("click", oneClick);
+    $("g-cf-btn").addEventListener("click", cfDeployStart);
+    $("g-deploy-go").addEventListener("click", cfDeployGo);
+    $("g-aws-btn").addEventListener("click", awsDeploy);
     if (root.dnssecGen) root.dnssecGen.onChange(function () {
       var g = gen();
       if (g && g.domain !== lastDomain) {
         lastDomain = g.domain;
         detected = null; showOneClick(false);
-        $("g-detect-out").textContent = ""; $("g-oneclick-msg").textContent = ""; $("g-verify-out").textContent = "";
+        $("g-detect-out").textContent = ""; $("g-oneclick-msg").textContent = ""; $("g-verify-out").textContent = ""; clearDeploy();
       }
       renderRecipes(pick.value);
     });
     renderRecipes(pick.value);
-    handleReturn();
+    if (!handleCfReturn()) handleReturn();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })(typeof window !== "undefined" ? window : globalThis);

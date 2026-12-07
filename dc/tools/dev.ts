@@ -18,6 +18,6 @@ Bun.serve({ hostname: host, port: 8787, fetch(req) {
   return f.exists().then((ok) => ok ? new Response(f) : new Response("not found", { status: 404 }));
 } });
 Bun.serve({ hostname: host, port: 8788, fetch(req) {
-  return worker.fetch(req, { DC_PRIVATE_KEY: key, ALLOWED_ORIGINS: origin });
+  return worker.fetch(req, { DC_PRIVATE_KEY: key, ALLOWED_ORIGINS: origin, CF_CLIENT_ID: process.env.CF_CLIENT_ID || "", CF_REDIRECT_URIS: `${origin}/cf-return.html` });
 } });
 console.log(`page ${origin}/?dc=preview#generator  signer http://${host}:8788`);

@@ -100,3 +100,55 @@ describe("recipes", () => {
     expect(D.dcGroups(3, true)).toBe("c1,c2,c3,p,e");
   });
 });
+
+describe("sign-in deploys", () => {
+  const ctx = { domain: "app.example.com", zone: "example.com", owner: "_security.app.example.com",
+    contacts: ["mailto:sec@example.com", "https://example.com/r"], policy: "https://example.com/p", expires: "2027-06-01T00:00:00Z" };
+  test("aws stack name is a legal stack name", () => {
+    expect(D.awsStackName("App.Example.com")).toBe("dnssecuritytxt-app-example-com");
+    expect(D.awsStackName("a".repeat(200) + ".com").length).toBe(128);
+  });
+  test("aws link carries every template parameter", () => {
+    const link = D.awsLaunchUrl("https://b.s3.amazonaws.com/t.json", ctx);
+    expect(link.startsWith("https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/create/review?")).toBe(true);
+    const u = { searchParams: new URLSearchParams(link.split("#/stacks/create/review?")[1]) };
+    expect(u.searchParams.get("templateURL")).toBe("https://b.s3.amazonaws.com/t.json");
+    expect(u.searchParams.get("param_HostedZoneName")).toBe("example.com.");
+    expect(u.searchParams.get("param_RecordName")).toBe("_security.app.example.com.");
+    expect(u.searchParams.get("param_Contact2")).toBe("https://example.com/r");
+    expect(u.searchParams.get("param_Contact3")).toBe("");
+    expect(u.searchParams.get("param_Expires")).toBe("2027-06-01T00:00:00Z");
+  });
+  test("aws link param names match the template", async () => {
+    const t = await Bun.file(import.meta.dir + "/../dc/aws/dnssecuritytxt-route53.template.json").json();
+    const u = D.awsLaunchUrl("x", ctx);
+    const names = [...u.matchAll(/param_([A-Za-z0-9]+)=/g)].map((m) => m[1]).sort();
+    expect(names).toEqual(Object.keys(t.Parameters).sort());
+  });
+  test("aws template patterns accept what the page sends and reject quotes", async () => {
+    const t = await Bun.file(import.meta.dir + "/../dc/aws/dnssecuritytxt-route53.template.json").json();
+    const P = t.Parameters;
+    const ok = (k: string, v: string) => new RegExp(P[k].AllowedPattern).test(v);
+    expect(ok("HostedZoneName", "example.com.")).toBe(true);
+    expect(ok("RecordName", "_security.app.example.com.")).toBe(true);
+    expect(ok("Contact1", "mailto:sec@example.com")).toBe(true);
+    expect(ok("Contact1", 'mailto:a@b.co" x')).toBe(false);
+    expect(ok("Contact2", "")).toBe(true);
+    expect(ok("Policy", "http://x.co")).toBe(false);
+    expect(ok("Expires", "2027-06-01T00:00:00Z")).toBe(true);
+  });
+  test("deploy plan replaces only security_ values", () => {
+    const p = D.deployPlan(["security_contact=mailto:a@b.co", "security_expires=2027-06-01T00:00:00Z"],
+      ["security_contact=mailto:a@b.co", "security_expires=2027-01-01T00:00:00Z", "v=spf1 -all"]);
+    expect(p).toEqual({ add: ["security_expires=2027-06-01T00:00:00Z"], remove: ["security_expires=2027-01-01T00:00:00Z"], keep: ["security_contact=mailto:a@b.co"] });
+  });
+  test("PKCE challenge is the RFC 7636 test vector", async () => {
+    expect(await D.pkceChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")).toBe("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+  });
+  test("cloudflare authorize URL", () => {
+    const u = new URL(D.cfAuthorizeUrl({ authorize: "https://dash.cloudflare.com/oauth2/auth", clientId: "cid", redirect: "https://dnssecuritytxt.org/cf-return.html", scopes: "zone.read dns.read dns.write", state: "st", challenge: "ch" }));
+    expect(u.searchParams.get("code_challenge_method")).toBe("S256");
+    expect(u.searchParams.get("scope")).toBe("zone.read dns.read dns.write");
+    expect(u.searchParams.get("response_type")).toBe("code");
+  });
+});
