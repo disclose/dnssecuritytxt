@@ -275,6 +275,7 @@
     var a = new Uint8Array(n); crypto.getRandomValues(a); return b64url(a);
   }
   function pkceChallenge(verifier) {
+    if (!(root.crypto && root.crypto.subtle)) return Promise.reject(new Error("Sign-in needs a secure page (https or localhost)."));
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)).then(function (d) { return b64url(new Uint8Array(d)); });
   }
   function cfAuthorizeUrl(o) {
@@ -542,7 +543,7 @@
     var g = gen();
     if (!CONFIG.azureClientId) { $("g-deploy-msg").textContent = "Preview: the Microsoft sign-in app isn't registered yet, so this stops here."; return; }
     var verifier = randomString(48), state = randomString(24), redirect = location.origin + CONFIG.oauthReturnPath;
-    pkceChallenge(verifier).then(function (challenge) {
+    pkceChallenge(verifier).catch(function (e) { $("g-deploy-msg").textContent = e.message; throw e; }).then(function (challenge) {
       stash({ p: "azure", state: state, verifier: verifier, redirect: redirect, zone: detected.zone, preview: preview(), at: Date.now() });
       saveState(g);
       track("dnssec_deploy_clicked", { provider: "azure", route: "oauth" });
@@ -634,7 +635,7 @@
     if (!c.clientId) { $("g-deploy-msg").textContent = "Preview: the Cloudflare sign-in app isn't set up yet, so this stops here."; return; }
     var verifier = randomString(48), state = randomString(24);
     var redirect = location.origin + CONFIG.cfReturnPath;
-    pkceChallenge(verifier).then(function (challenge) {
+    pkceChallenge(verifier).catch(function (e) { $("g-deploy-msg").textContent = e.message; throw e; }).then(function (challenge) {
       try {
         sessionStorage.setItem("dnssec-cf", JSON.stringify({ verifier: verifier, state: state, redirect: redirect, zone: detected.zone,
           host: hostBelowZone(g.domain, detected.zone), preview: preview(), at: Date.now() }));
