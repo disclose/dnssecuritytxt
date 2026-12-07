@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Returning to dnssecuritytxt</title></head>
+<body>
+<p>Returning to dnssecuritytxt.org...</p>
+<script>
+/* Cloudflare sign-in lands here. No analytics on this page, so the one-time
+   code never reaches a third party. Hand it to the main page and leave. */
+(function(){
+  var q = new URLSearchParams(location.search);
+  try { sessionStorage.setItem("dnssec-cf-return", JSON.stringify({ code: q.get("code"), state: q.get("state"), error: q.get("error") })); } catch (e) {}
+  location.replace("/?cf=done#generator");
+})();
+</script>
+</body></html>
