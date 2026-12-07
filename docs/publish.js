@@ -614,8 +614,8 @@
     var s = loadState();
     if (s && root.dnssecGen) root.dnssecGen.set(s);
     history.replaceState(null, "", location.pathname + (st && st.preview ? "?dc=preview" : "") + "#generator");
-    var gs = $("generator"); if (gs) gs.scrollIntoView();
     var msg = $("g-oneclick-msg"), who = st && st.p === "gcp" ? "Google Cloud DNS" : "Azure";
+    msg.scrollIntoView({ block: "center" });
     if (!ret || !st || Date.now() - st.at > 900000) { msg.textContent = "The sign-in expired. Start again."; return true; }
     if (ret.error) { msg.textContent = ret.error === "access_denied" ? "Cancelled at sign-in. Nothing was changed." : "Sign-in reported an error (" + ret.error + "). Nothing was changed."; track("dnssec_deploy_return", { provider: st.p, result: ret.error === "access_denied" ? "cancelled" : "error" }); return true; }
     if (ret.state !== st.state) { msg.textContent = "The sign-in didn't match this page. Nothing was changed. Start again."; return true; }
@@ -663,8 +663,8 @@
     var s = loadState();
     if (s && root.dnssecGen) root.dnssecGen.set(s);
     history.replaceState(null, "", location.pathname + (st && st.preview ? "?dc=preview" : "") + "#generator");
-    var gs = $("generator"); if (gs) gs.scrollIntoView();
     var msg = $("g-oneclick-msg");
+    msg.scrollIntoView({ block: "center" });
     if (!ret || !st || Date.now() - st.at > 900000) { msg.textContent = "The Cloudflare sign-in expired. Start again."; return true; }
     if (ret.error) { msg.textContent = ret.error === "access_denied" ? "Cancelled at Cloudflare. Nothing was changed." : "Cloudflare reported an error (" + ret.error + "). Nothing was changed."; track("dnssec_deploy_return", { provider: "cloudflare", result: ret.error === "access_denied" ? "cancelled" : "error" }); return true; }
     if (ret.state !== st.state) { msg.textContent = "The sign-in didn't match this page. Nothing was changed. Start again."; return true; }
@@ -753,8 +753,8 @@
     var s = loadState();
     if (s && root.dnssecGen) root.dnssecGen.set(s);
     history.replaceState(null, "", location.pathname + (preview() ? "?dc=preview" : "") + "#generator");
-    var gs = $("generator"); if (gs) gs.scrollIntoView();
     var msg = $("g-oneclick-msg");
+    msg.scrollIntoView({ block: "center" });
     if (err) {
       var e = decodeURIComponent(err[1].replace(/\+/g, " "));
       msg.textContent = e === "access_denied" ? "Cancelled at your DNS provider. Nothing was changed." :
