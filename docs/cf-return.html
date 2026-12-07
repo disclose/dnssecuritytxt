@@ -8,7 +8,7 @@
 (function(){
   var q = new URLSearchParams(location.search);
   try { sessionStorage.setItem("dnssec-cf-return", JSON.stringify({ code: q.get("code"), state: q.get("state"), error: q.get("error") })); } catch (e) {}
-  location.replace("/?cf=done#generator");
+  location.replace("/?cf=done");
 })();
 </script>
 </body></html>

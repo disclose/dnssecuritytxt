@@ -615,7 +615,7 @@
     if (s && root.dnssecGen) root.dnssecGen.set(s);
     history.replaceState(null, "", location.pathname + (st && st.preview ? "?dc=preview" : "") + "#generator");
     var msg = $("g-oneclick-msg"), who = st && st.p === "gcp" ? "Google Cloud DNS" : "Azure";
-    msg.scrollIntoView({ block: "center" });
+    showResult(msg);
     if (!ret || !st || Date.now() - st.at > 900000) { msg.textContent = "The sign-in expired. Start again."; return true; }
     if (ret.error) { msg.textContent = ret.error === "access_denied" ? "Cancelled at sign-in. Nothing was changed." : "Sign-in reported an error (" + ret.error + "). Nothing was changed."; track("dnssec_deploy_return", { provider: st.p, result: ret.error === "access_denied" ? "cancelled" : "error" }); return true; }
     if (ret.state !== st.state) { msg.textContent = "The sign-in didn't match this page. Nothing was changed. Start again."; return true; }
@@ -655,6 +655,12 @@
     window.open(url, "_blank", "noopener");
     $("g-deploy-msg").textContent = "AWS opened in a new tab. Come back here and press Check my records once the stack is created.";
   }
+  // Land on the result line, and again after load in case the browser restores a scroll position or jumps to an anchor.
+  function showResult(msg) {
+    var go = function () { msg.scrollIntoView({ block: "center" }); };
+    go();
+    if (document.readyState !== "complete") window.addEventListener("load", function () { setTimeout(go, 0); }, { once: true });
+  }
   function handleCfReturn() {
     if (!/[?&]cf=done\b/.test(location.search)) return false;
     var ret = null, st = null;
@@ -664,7 +670,7 @@
     if (s && root.dnssecGen) root.dnssecGen.set(s);
     history.replaceState(null, "", location.pathname + (st && st.preview ? "?dc=preview" : "") + "#generator");
     var msg = $("g-oneclick-msg");
-    msg.scrollIntoView({ block: "center" });
+    showResult(msg);
     if (!ret || !st || Date.now() - st.at > 900000) { msg.textContent = "The Cloudflare sign-in expired. Start again."; return true; }
     if (ret.error) { msg.textContent = ret.error === "access_denied" ? "Cancelled at Cloudflare. Nothing was changed." : "Cloudflare reported an error (" + ret.error + "). Nothing was changed."; track("dnssec_deploy_return", { provider: "cloudflare", result: ret.error === "access_denied" ? "cancelled" : "error" }); return true; }
     if (ret.state !== st.state) { msg.textContent = "The sign-in didn't match this page. Nothing was changed. Start again."; return true; }
@@ -754,7 +760,7 @@
     if (s && root.dnssecGen) root.dnssecGen.set(s);
     history.replaceState(null, "", location.pathname + (preview() ? "?dc=preview" : "") + "#generator");
     var msg = $("g-oneclick-msg");
-    msg.scrollIntoView({ block: "center" });
+    showResult(msg);
     if (err) {
       var e = decodeURIComponent(err[1].replace(/\+/g, " "));
       msg.textContent = e === "access_denied" ? "Cancelled at your DNS provider. Nothing was changed." :
