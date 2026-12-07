@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Returning to dnssecuritytxt</title></head>
+<body>
+<p>Returning to dnssecuritytxt.org...</p>
+<script>
+/* Google and Microsoft sign-in land here. No analytics on this page, so the
+   one-time code or short-lived access never reaches a third party. Hand it to
+   the main page in this tab's session storage and leave, dropping it from the URL. */
+(function(){
+  var q = new URLSearchParams(location.search), f = new URLSearchParams(location.hash.slice(1));
+  var pick = function (k) { return f.get(k) || q.get(k); };
+  try { sessionStorage.setItem("dnssec-oauth-return", JSON.stringify({ code: pick("code"), access_token: pick("access_token"), state: pick("state"), error: pick("error") })); } catch (e) {}
+  location.replace("/?oauth=done#generator");
+})();
+</script>
+</body></html>

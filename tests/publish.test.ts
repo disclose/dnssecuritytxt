@@ -152,3 +152,44 @@ describe("sign-in deploys", () => {
     expect(u.searchParams.get("response_type")).toBe("code");
   });
 });
+
+describe("google cloud dns and azure", () => {
+  const desired = ["security_contact=mailto:sec@example.com", "security_expires=2027-06-01T00:00:00Z"];
+  test("merge keeps other TXT and replaces the security_ set", () => {
+    expect(D.mergeTxt(["google-site-verification=x", "security_expires=2027-01-01T00:00:00Z"], desired))
+      .toEqual(["google-site-verification=x", ...desired]);
+  });
+  test("gcp change deletes the set exactly as read and adds the merged set", () => {
+    const ex = { kind: "dns#resourceRecordSet", name: "_security.example.com.", type: "TXT", ttl: 300, rrdatas: ['"security_expires=2027-01-01T00:00:00Z"', '"v=other"'] };
+    const ch = D.gcpChange("_security.example.com.", ex, desired);
+    expect(ch.deletions).toEqual([ex]);
+    expect(ch.additions[0]).toEqual({ name: "_security.example.com.", type: "TXT", ttl: 300,
+      rrdatas: ['"v=other"', '"security_contact=mailto:sec@example.com"', '"security_expires=2027-06-01T00:00:00Z"'] });
+  });
+  test("gcp change on a new name has no deletions", () => {
+    const ch = D.gcpChange("_security.example.com.", null, desired);
+    expect(ch.deletions).toEqual([]);
+    expect(ch.additions[0].ttl).toBe(3600);
+  });
+  test("long gcp value is split into 255-byte strings", () => {
+    const v = "security_contact=https://example.com/" + "a".repeat(260);
+    expect(D.gcpChange("n.", null, [v]).additions[0].rrdatas[0].split('" "').length).toBe(2);
+  });
+  test("azure body merges, keeps TTL and metadata, chunks values", () => {
+    const ex = { properties: { TTL: 600, metadata: { owner: "x" }, TXTRecords: [{ value: ["security_expires=2027-01-01T00:00:00Z"] }, { value: ["ms=abc"] }] } };
+    const b = D.azRecordBody(ex, desired);
+    expect(b.properties.TTL).toBe(600);
+    expect(b.properties.metadata).toEqual({ owner: "x" });
+    expect(b.properties.TXTRecords).toEqual([{ value: ["ms=abc"] }, { value: [desired[0]] }, { value: [desired[1]] }]);
+    expect(D.azExisting(ex)).toEqual(["security_expires=2027-01-01T00:00:00Z", "ms=abc"]);
+    expect(D.azRecordBody(null, desired).properties.TTL).toBe(3600);
+  });
+  test("sign-in URLs ask only for DNS access", () => {
+    const g = new URL(D.gcpAuthorizeUrl({ clientId: "c", redirect: "https://dnssecuritytxt.org/oauth-return.html", state: "s" }));
+    expect(g.searchParams.get("scope")).toBe("https://www.googleapis.com/auth/ndev.clouddns.readwrite");
+    expect(g.searchParams.get("response_type")).toBe("token");
+    const a = new URL(D.azAuthorizeUrl({ clientId: "c", redirect: "https://dnssecuritytxt.org/oauth-return.html", state: "s", challenge: "ch" }));
+    expect(a.searchParams.get("scope")).toBe("https://management.azure.com/user_impersonation");
+    expect(a.searchParams.get("code_challenge_method")).toBe("S256");
+  });
+});

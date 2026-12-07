@@ -27,7 +27,11 @@
     // AWS CloudFormation template in a public S3 bucket (empty until hosted).
     awsTemplateURL: "",
     awsPreviewTemplateURL: "https://dnssecuritytxt-templates.s3.amazonaws.com/route53.json",
-    cfReturnPath: "/cf-return.html"
+    cfReturnPath: "/cf-return.html",
+    // Browser-only sign-in routes. Empty = button hidden (shown as preview with ?dc=preview).
+    gcpClientId: "",
+    azureClientId: "",
+    oauthReturnPath: "/oauth-return.html"
   };
 
   // ---------------------------------------------------------------- providers
@@ -280,8 +284,43 @@
     ].map(function (kv) { return kv[0] + "=" + encodeURIComponent(kv[1]); }).join("&");
   }
 
+  // Google Cloud DNS and Azure DNS: the browser talks to the provider directly.
+  var GCP_SCOPE = "https://www.googleapis.com/auth/ndev.clouddns.readwrite";
+  var AZ_SCOPE = "https://management.azure.com/user_impersonation";
+  function qs(pairs) { return pairs.map(function (kv) { return kv[0] + "=" + encodeURIComponent(kv[1]); }).join("&"); }
+  // Keep every non-security_ value at the name, replace the security_ set.
+  function mergeTxt(existing, desired) {
+    var out = existing.filter(function (v) { return !/^security_/.test(v); }).concat(desired);
+    return out.filter(function (v, i) { return out.indexOf(v) === i; });
+  }
+  function gcpAuthorizeUrl(o) {
+    return "https://accounts.google.com/o/oauth2/v2/auth?" + qs([["response_type", "token"], ["client_id", o.clientId],
+      ["redirect_uri", o.redirect], ["scope", GCP_SCOPE], ["state", o.state], ["include_granted_scopes", "false"]]);
+  }
+  // One atomic Cloud DNS change: delete the current TXT set (exactly as read), add the merged one.
+  function gcpChange(name, existing, desired) {
+    var have = existing ? existing.rrdatas.map(parseTxtData) : [];
+    return { deletions: existing ? [existing] : [],
+      additions: [{ name: name, type: "TXT", ttl: existing && existing.ttl ? existing.ttl : 3600, rrdatas: mergeTxt(have, desired).map(quoteChunks) }] };
+  }
+  function azAuthorizeUrl(o) {
+    return "https://login.microsoftonline.com/organizations/oauth2/v2.0/authorize?" + qs([["client_id", o.clientId], ["response_type", "code"],
+      ["redirect_uri", o.redirect], ["response_mode", "query"], ["scope", AZ_SCOPE], ["state", o.state],
+      ["code_challenge", o.challenge], ["code_challenge_method", "S256"]]);
+  }
+  function azExisting(rec) {
+    return rec ? ((rec.properties && rec.properties.TXTRecords) || []).map(function (r) { return (r.value || []).join(""); }) : [];
+  }
+  function azRecordBody(existing, desired) {
+    var props = { TTL: existing && existing.properties && existing.properties.TTL ? existing.properties.TTL : 3600,
+      TXTRecords: mergeTxt(azExisting(existing), desired).map(function (v) { return { value: splitTxt(v) }; }) };
+    if (existing && existing.properties && existing.properties.metadata) props.metadata = existing.properties.metadata;
+    return { properties: props };
+  }
+
   var api = {
     CONFIG: CONFIG,
+    mergeTxt: mergeTxt, gcpAuthorizeUrl: gcpAuthorizeUrl, gcpChange: gcpChange, azAuthorizeUrl: azAuthorizeUrl, azRecordBody: azRecordBody, azExisting: azExisting,
     awsStackName: awsStackName, awsLaunchUrl: awsLaunchUrl, deployPlan: deployPlan,
     b64url: b64url, pkceChallenge: pkceChallenge, cfAuthorizeUrl: cfAuthorizeUrl, PROVIDERS: PROVIDERS, RECIPE_PROVIDERS: RECIPE_PROVIDERS,
     providerFromNS: providerFromNS, providerById: providerById,
@@ -415,6 +454,7 @@
   function clearDeploy() {
     deployGen++;
     $("g-deploy").hidden = true; $("g-cf-btn").hidden = true; $("g-aws-btn").hidden = true;
+    $("g-gcp-btn").hidden = true; $("g-az-btn").hidden = true; $("g-gcp-proj-wrap").hidden = true;
     $("g-deploy-plan").textContent = ""; $("g-deploy-go").hidden = true; $("g-deploy-msg").textContent = "";
     pendingPlan = null;
   }
@@ -431,6 +471,15 @@
         $("g-deploy-note").textContent = "You sign in at Cloudflare and approve DNS access for this one change. Our signing service uses that access once to write only the _security records shown below, then hands it back. Nothing is stored.";
         if (!(c && c.clientId)) $("g-deploy-msg").textContent = "Preview: the Cloudflare sign-in app isn't set up on this server yet.";
       });
+    } else if (id === "gcp" || id === "azure") {
+      var cid = id === "gcp" ? CONFIG.gcpClientId : CONFIG.azureClientId, who = id === "gcp" ? "Google" : "Microsoft";
+      if (!cid && !preview()) return;
+      $("g-deploy").hidden = false;
+      $(id === "gcp" ? "g-gcp-btn" : "g-az-btn").hidden = false;
+      if (id === "gcp") $("g-gcp-proj-wrap").hidden = false;
+      $("g-deploy-note").textContent = "You sign in at " + who + " and approve DNS access. This page then writes only the _security records shown below, straight to " +
+        (id === "gcp" ? "Google Cloud DNS" : "Azure") + ": the access never reaches our servers" + (id === "gcp" ? ", and it is handed back when the change is made." : " and expires on its own within the hour.");
+      if (!cid) $("g-deploy-msg").textContent = "Preview: the " + who + " sign-in app isn't registered yet.";
     } else if (id === "route53") {
       publishedNow(owner).then(function (pub) {
         if (my !== deployGen) return;
@@ -465,6 +514,120 @@
       $("g-deploy-msg").textContent = "Here's what will change at _security." + g.domain + ". Other TXT records there are left alone.";
       $("g-deploy-go").hidden = false;
     });
+  }
+  var pendingProvider = "cloudflare";
+  var GO_LABEL = { cloudflare: "Continue to Cloudflare sign-in", gcp: "Continue to Google sign-in", azure: "Continue to Microsoft sign-in" };
+  function deployStart(prov) {
+    pendingProvider = prov;
+    $("g-deploy-go").textContent = GO_LABEL[prov];
+    cfDeployStart();
+  }
+  function deployGo() {
+    if (pendingProvider === "gcp") return gcpGo();
+    if (pendingProvider === "azure") return azGo();
+    return cfDeployGo();
+  }
+  function stash(o) { try { sessionStorage.setItem("dnssec-oauth", JSON.stringify(o)); } catch (e) {} }
+  function gcpGo() {
+    var g = gen(), project = $("g-gcp-project").value.trim();
+    if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project)) { $("g-deploy-msg").textContent = "Enter your Google Cloud project ID (lowercase, like my-project-123)."; return; }
+    if (!CONFIG.gcpClientId) { $("g-deploy-msg").textContent = "Preview: the Google sign-in app isn't registered yet, so this stops here."; return; }
+    var state = randomString(24), redirect = location.origin + CONFIG.oauthReturnPath;
+    stash({ p: "gcp", state: state, redirect: redirect, project: project, zone: detected.zone, preview: preview(), at: Date.now() });
+    saveState(g);
+    track("dnssec_deploy_clicked", { provider: "gcp", route: "oauth" });
+    location.assign(gcpAuthorizeUrl({ clientId: CONFIG.gcpClientId, redirect: redirect, state: state }));
+  }
+  function azGo() {
+    var g = gen();
+    if (!CONFIG.azureClientId) { $("g-deploy-msg").textContent = "Preview: the Microsoft sign-in app isn't registered yet, so this stops here."; return; }
+    var verifier = randomString(48), state = randomString(24), redirect = location.origin + CONFIG.oauthReturnPath;
+    pkceChallenge(verifier).then(function (challenge) {
+      stash({ p: "azure", state: state, verifier: verifier, redirect: redirect, zone: detected.zone, preview: preview(), at: Date.now() });
+      saveState(g);
+      track("dnssec_deploy_clicked", { provider: "azure", route: "oauth" });
+      location.assign(azAuthorizeUrl({ clientId: CONFIG.azureClientId, redirect: redirect, state: state, challenge: challenge }));
+    });
+  }
+  function getJson(url, init, what) {
+    return fetch(url, init).then(function (r) {
+      if (r.status === 404 && init && init.allow404) return null;
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw new Error(what + " failed (" + r.status + (j && j.error && j.error.message ? ": " + j.error.message : "") + ").");
+        j.__etag = r.headers.get("etag"); return j;
+      });
+    });
+  }
+  function gcpApply(token, st, fqdn, desired) {
+    var h = { Authorization: "Bearer " + token }, name = fqdn + ".", zdot = st.zone + ".";
+    var base = "https://dns.googleapis.com/dns/v1/projects/" + encodeURIComponent(st.project);
+    var done = getJson(base + "/managedZones?dnsName=" + encodeURIComponent(zdot), { headers: h }, "Listing your zones").then(function (j) {
+      var zones = (j.managedZones || []).filter(function (z) { return z.dnsName === zdot && z.visibility !== "private"; });
+      if (zones.length !== 1) throw new Error("Project " + st.project + " has no public Cloud DNS zone for " + st.zone + ". Nothing was changed.");
+      var zbase = base + "/managedZones/" + encodeURIComponent(zones[0].name);
+      return getJson(zbase + "/rrsets?type=TXT&name=" + encodeURIComponent(name), { headers: h }, "Reading your records").then(function (rj) {
+        var ex = (rj.rrsets || []).filter(function (r) { return r.name === name && r.type === "TXT"; })[0] || null;
+        var have = ex ? ex.rrdatas.map(parseTxtData) : [];
+        return getJson(zbase + "/changes", { method: "POST", headers: { Authorization: h.Authorization, "content-type": "application/json" },
+          body: JSON.stringify(gcpChange(name, ex, desired)) }, "Writing your records").then(function () { return deployPlan(desired, have); });
+      });
+    });
+    var revoke = function () {
+      return fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: "token=" + encodeURIComponent(token) }).then(function (r) { return r.ok; }, function () { return false; });
+    };
+    return done.then(function (plan) { return revoke().then(function (ok) { plan.revoked = ok; return plan; }); },
+      function (e) { return revoke().then(function () { throw e; }); });
+  }
+  function azApply(code, st, fqdn, desired) {
+    var tokenBody = qs([["client_id", CONFIG.azureClientId], ["grant_type", "authorization_code"], ["code", code],
+      ["redirect_uri", st.redirect], ["code_verifier", st.verifier], ["scope", AZ_SCOPE]]);
+    return getJson("https://login.microsoftonline.com/organizations/oauth2/v2.0/token",
+      { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: tokenBody }, "Microsoft sign-in").then(function (t) {
+      var h = { Authorization: "Bearer " + t.access_token }, arm = "https://management.azure.com";
+      return getJson(arm + "/subscriptions?api-version=2022-12-01", { headers: h }, "Listing your subscriptions").then(function (sj) {
+        var subs = (sj.value || []).map(function (x) { return x.subscriptionId; }), found = [];
+        return subs.reduce(function (pr, id) {
+          return pr.then(function () {
+            return getJson(arm + "/subscriptions/" + id + "/providers/Microsoft.Network/dnszones?api-version=2018-05-01", { headers: h }, "Listing zones")
+              .then(function (zj) { (zj.value || []).forEach(function (z) { if (z.name === st.zone) found.push(z); }); }, function () {});
+          });
+        }, Promise.resolve()).then(function () {
+          if (found.length !== 1) throw new Error((found.length ? "More than one" : "No") + " Azure DNS zone named " + st.zone + " in the subscriptions you approved. Nothing was changed.");
+          var url = arm + found[0].id + "/TXT/" + relativeName(fqdn, st.zone) + "?api-version=2018-05-01";
+          return getJson(url, { headers: h, allow404: true }, "Reading your records").then(function (ex) {
+            var hdr = { Authorization: h.Authorization, "content-type": "application/json" };
+            if (ex && ex.__etag) hdr["If-Match"] = ex.__etag; else hdr["If-None-Match"] = "*";
+            return getJson(url, { method: "PUT", headers: hdr, body: JSON.stringify(azRecordBody(ex, desired)) }, "Writing your records")
+              .then(function () { var plan = deployPlan(desired, azExisting(ex)); plan.revoked = false; return plan; });
+          });
+        });
+      });
+    });
+  }
+  function handleOAuthReturn() {
+    if (!/[?&]oauth=done\b/.test(location.search)) return false;
+    var ret = null, st = null;
+    try { ret = JSON.parse(sessionStorage.getItem("dnssec-oauth-return") || "null"); st = JSON.parse(sessionStorage.getItem("dnssec-oauth") || "null"); } catch (e) {}
+    sessionStorage.removeItem("dnssec-oauth-return"); sessionStorage.removeItem("dnssec-oauth");
+    var s = loadState();
+    if (s && root.dnssecGen) root.dnssecGen.set(s);
+    history.replaceState(null, "", location.pathname + (st && st.preview ? "?dc=preview" : "") + "#generator");
+    var gs = $("generator"); if (gs) gs.scrollIntoView();
+    var msg = $("g-oneclick-msg"), who = st && st.p === "gcp" ? "Google Cloud DNS" : "Azure";
+    if (!ret || !st || Date.now() - st.at > 900000) { msg.textContent = "The sign-in expired. Start again."; return true; }
+    if (ret.error) { msg.textContent = ret.error === "access_denied" ? "Cancelled at sign-in. Nothing was changed." : "Sign-in reported an error (" + ret.error + "). Nothing was changed."; track("dnssec_deploy_return", { provider: st.p, result: ret.error === "access_denied" ? "cancelled" : "error" }); return true; }
+    if (ret.state !== st.state) { msg.textContent = "The sign-in didn't match this page. Nothing was changed. Start again."; return true; }
+    var g = gen(), fqdn = "_security." + g.domain;
+    msg.textContent = "Writing your records at " + who + "...";
+    var run = st.p === "gcp" ? gcpApply(ret.access_token, st, fqdn, g.recs) : azApply(ret.code, st, fqdn, g.recs);
+    run.then(function (plan) {
+      msg.textContent = "Done at " + who + ": " + plan.add.length + " added, " + plan.remove.length + " removed, " + plan.keep.length + " already right." +
+        (st.p === "gcp" ? (plan.revoked ? " Access handed back." : " Couldn't confirm the access was handed back; it expires within the hour.") : " The access expires on its own within the hour.");
+      track("dnssec_deploy_return", { provider: st.p, result: "applied" });
+      detect().then(function () { verify(1); });
+    }, function (e) { msg.textContent = e.message; track("dnssec_deploy_return", { provider: st.p, result: "error" }); });
+    return true;
   }
   function cfDeployGo() {
     var g = gen(), c = cfConfig || {};
@@ -614,8 +777,10 @@
     $("g-detect").addEventListener("click", detect);
     $("g-verify").addEventListener("click", function () { verify(0); });
     $("g-oneclick-btn").addEventListener("click", oneClick);
-    $("g-cf-btn").addEventListener("click", cfDeployStart);
-    $("g-deploy-go").addEventListener("click", cfDeployGo);
+    $("g-cf-btn").addEventListener("click", function () { deployStart("cloudflare"); });
+    $("g-gcp-btn").addEventListener("click", function () { deployStart("gcp"); });
+    $("g-az-btn").addEventListener("click", function () { deployStart("azure"); });
+    $("g-deploy-go").addEventListener("click", deployGo);
     $("g-aws-btn").addEventListener("click", awsDeploy);
     if (root.dnssecGen) root.dnssecGen.onChange(function () {
       var g = gen();
@@ -627,7 +792,7 @@
       renderRecipes(pick.value);
     });
     renderRecipes(pick.value);
-    if (!handleCfReturn()) handleReturn();
+    if (!handleCfReturn() && !handleOAuthReturn()) handleReturn();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })(typeof window !== "undefined" ? window : globalThis);
