@@ -1,4 +1,4 @@
-# Not deployed. Deploy only after Casey's go (deploy via the Cloudflare REST API from jarvis; wrangler hangs there).
+# Deployed at dc.dnssecuritytxt.org. Vars set at deploy: CF_CLIENT_ID (public OAuth client ID, not a secret).
 name = "dnssecuritytxt-dc"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"

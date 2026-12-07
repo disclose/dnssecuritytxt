@@ -19,8 +19,7 @@ The browser code is `docs/publish.js`. This folder holds what one-click needs on
 ## Status
 
 - One-click is **off** in production. `CONFIG.oneClickProviders` in `docs/publish.js` is empty, so the button never shows. `?dc=preview` shows it for demos.
-- None of these steps has been done yet, and each needs Casey's go:
-  - deploy the Worker (disclose.io Cloudflare account; deploy via the REST API, because wrangler hangs on jarvis)
+- The Worker is deployed at `dc.dnssecuritytxt.org` and serves the Cloudflare sign-in route (`/cf/config`, `/cf/apply`). Still to do for Domain Connect one-click:
   - set the `DC_PRIVATE_KEY` secret
   - publish the `_dck1` TXT records
   - open the PR to [Domain-Connect/Templates](https://github.com/Domain-Connect/Templates) (needs the Online Editor test link and `dc-template-linter`)
