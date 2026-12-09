@@ -101,8 +101,9 @@ td code{white-space:nowrap;}
 
 /* in the wild */
 .adopters{display:grid; gap:14px; margin-top:8px;}
-.adopter{background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 22px; display:grid; grid-template-columns:32px 200px 1fr; gap:6px 16px; align-items:center;}
-.alogo{width:32px; height:32px; border-radius:8px; object-fit:contain; background:#fff;}
+.adopter{background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 22px; display:grid; grid-template-columns:44px 200px 1fr; gap:6px 16px; align-items:center;}
+/* every logo sits in the same square tile, whatever shape the mark itself is */
+.alogo{box-sizing:border-box; width:44px; height:44px; padding:5px; border:1px solid var(--line); border-radius:10px; object-fit:contain; background:#fff;}
 .adopter .org{font-weight:800; font-size:17px;}
 .adopter .who{font-size:13px; color:var(--muted); margin-top:2px;}
 .adopter .rec{background:var(--bg-tint); border:0; border-radius:8px; padding:9px 12px; font-family:var(--mono); font-size:12.5px; font-weight:500; text-transform:none; letter-spacing:0; color:var(--accent-deep); overflow-x:auto; white-space:nowrap;}
@@ -145,7 +146,10 @@ td code{white-space:nowrap;}
 .vlist li.ok{background:#ecfdf5; color:#065f46;}
 .vlist li.miss{background:#fef2f2; color:#991b1b;}
 .vlist li.extra{background:#fffbeb; color:#92400e;}
-.gen-grid{display:grid; grid-template-columns:1fr 1.2fr; gap:22px; margin-top:8px; align-items:start;}
+/* both sides of a step row are the same height: the left card stretches, and the last card on the right grows to fill */
+.gen-grid{display:grid; grid-template-columns:1fr 1.2fr; gap:22px; margin-top:8px; align-items:stretch;}
+.gen-grid>.gen-out{display:flex; flex-direction:column;}
+.gen-grid>.gen-out>.blk:last-child{flex:1 0 auto;}
 .gen-grid>*{min-width:0;}
 .gen-form,.gen-card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:22px 24px;}
 /* one help-text style for the whole generator; results in .pub-out stay body-coloured */
@@ -198,7 +202,7 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
   .cards{grid-template-columns:1fr;}
   .deploy-grid{grid-template-columns:1fr;}
   .gen-grid{grid-template-columns:1fr;}
-  .adopter{grid-template-columns:32px 1fr; gap:8px 12px;}
+  .adopter{grid-template-columns:44px 1fr; gap:8px 12px;}
   .adopter .rec{grid-column:1 / -1;}
   .sectors{grid-template-columns:1fr;}
   .sector-list li{grid-template-columns:1fr;} .sector-list .so{text-align:left;}
