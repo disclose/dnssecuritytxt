@@ -13,7 +13,7 @@ import { join } from "path";
 
 const ROOT = join(import.meta.dir, "..");
 const OUT = join(ROOT, "docs", "logos");
-const SIZE = 96; // shown at 32px, so 96px covers 3x screens
+const SIZE = 192; // shown at 56px, so 192px covers 3x screens
 const key = process.env.LOGO_DEV_SECRET ?? "";
 if (!key.startsWith("sk_")) { console.error("LOGO_DEV_SECRET (sk_...) is not set"); process.exit(1); }
 
