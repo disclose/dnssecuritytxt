@@ -373,13 +373,13 @@
     var box = $("g-recipes"), g = gen();
     box.textContent = "";
     if (!g || !g.real) {
-      box.appendChild(el("p", "hint", "Enter your domain and a contact above to get commands for your provider."));
+      box.appendChild(el("p", "hint", "Enter your domain and a contact in step 1 to get commands."));
       return;
     }
     var zone = detected && detected.domain === g.domain ? detected.zone : g.domain;
     var list = recipesFor(providerId, { owner: "_security." + g.domain, zone: zone, values: g.recs });
     if (!list.length) {
-      box.appendChild(el("p", "hint", "No command-line recipe for this provider. Use the records table on the right in its DNS console."));
+      box.appendChild(el("p", "hint", "No command-line recipe for this provider. Paste the records from step 1 into its DNS console."));
       return;
     }
     list.forEach(function (r) {
@@ -423,7 +423,7 @@
       detected = { domain: g.domain, zone: zone, provider: p, dc: dcTxt.length > 0 };
       track("dnssec_provider_detected", { provider: p ? p.id : "unknown", domain_connect: detected.dc });
       var msg = p ? "Your DNS for " + zone + " is hosted at " + p.name + "." :
-        "Your DNS for " + zone + " is hosted on " + (ns[0] || "an unrecognised server") + ". Use the records table or the BIND zone file.";
+        "Your DNS for " + zone + " is hosted on " + (ns[0] || "an unrecognised server") + ". Use the records in step 1 or the BIND zone file.";
       if (zone !== g.domain) msg += " Records go in the " + zone + " zone as " + relativeName(owner, zone) + ".";
       out.textContent = msg;
       $("g-recipe-pick").value = p && RECIPE_PROVIDERS.indexOf(p.id) >= 0 ? p.id : "";
@@ -713,7 +713,7 @@
       })
     }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Signing failed"); return j; }); })
       .then(function (j) { location.assign(j.url); }) // navigate by script: GA4 never sees the URL
-      .catch(function (e) { msg.textContent = e.message + " Use the commands or the records table instead."; });
+      .catch(function (e) { msg.textContent = e.message + " Use the commands or the records in step 1 instead."; });
   }
 
   function verify(attempt) {
@@ -764,7 +764,7 @@
     if (err) {
       var e = decodeURIComponent(err[1].replace(/\+/g, " "));
       msg.textContent = e === "access_denied" ? "Cancelled at your DNS provider. Nothing was changed." :
-        "Your DNS provider reported an error (" + e + "). Nothing may have been changed; use the commands or the records table instead.";
+        "Your DNS provider reported an error (" + e + "). Nothing may have been changed; use the commands or the records in step 1 instead.";
       track("dnssec_oneclick_return", { result: e === "access_denied" ? "cancelled" : "error" });
       return;
     }
