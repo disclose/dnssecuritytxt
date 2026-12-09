@@ -1,0 +1,319 @@
+{
+ "updated": "2026-12-09",
+ "method": "Each group's member list is fetched from its source and archived with SHA-256 under data/group-sources/. Every website is reduced to its host (and the registrable parent of a subdomain) and swept for _security and apex TXT through the census Worker at Cloudflare's edge. A group is recorded only if no batch failed and every adopter the census already knew inside that list was found again.",
+ "caveat": "Counts are adopters among domains the source lists; a list's coverage of its sector varies, and absence is not evidence of non-adoption.",
+ "groups": [
+  {
+   "id": "nordic-public",
+   "label": "Nordic public sector",
+   "category": "Government",
+   "description": "Municipalities of Sweden, Norway, Denmark, Finland and Iceland, Swedish regions and Swedish government agencies.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q127448",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 1362,
+   "adopter_count": 4,
+   "adopters": [
+    {
+     "domain": "regionkronoberg.se",
+     "org": "Region Kronoberg",
+     "at": "_security",
+     "contact": "mailto:security@regionkronoberg.se",
+     "policy": null
+    },
+    {
+     "domain": "skatteverket.se",
+     "org": "Swedish Tax Agency",
+     "at": "_security",
+     "contact": "mailto:soc@skatteverket.se",
+     "policy": null
+    },
+    {
+     "domain": "soderkoping.se",
+     "org": "Söderköping Municipality",
+     "at": "_security",
+     "contact": "mailto:kommun@soderkoping.se",
+     "policy": null
+    },
+    {
+     "domain": "svenljunga.se",
+     "org": "Svenljunga Municipality",
+     "at": "_security",
+     "contact": "mailto:security@svlj.net",
+     "policy": null
+    }
+   ]
+  },
+  {
+   "id": "networks",
+   "label": "Networks, ISPs and hosting",
+   "category": "Internet infrastructure",
+   "description": "Networks registered in PeeringDB as ISPs, network service providers, content and hosting networks.",
+   "source": {
+    "name": "PeeringDB",
+    "url": "https://www.peeringdb.com/",
+    "licence": "PeeringDB AUP"
+   },
+   "checked": "2026-12-09",
+   "swept": 18998,
+   "adopter_count": 13,
+   "adopters": [
+    {
+     "domain": "airtel.com",
+     "org": "Airtel Tanzania",
+     "at": "apex",
+     "contact": "mailto:securitybugs@airtel.com",
+     "policy": null
+    },
+    {
+     "domain": "airtel.in",
+     "org": "Bharti Airtel Limited",
+     "at": "apex",
+     "contact": "mailto:securitybugs@airtel.com",
+     "policy": null
+    },
+    {
+     "domain": "alfa-system.pl",
+     "org": "ALFA-SYSTEM M. Piwowarski, A. Widera Spolka Jawna",
+     "at": "apex",
+     "contact": "mailto:admin@alfa-system.pl",
+     "policy": null
+    },
+    {
+     "domain": "arcade.ch",
+     "org": "Arcade Solutions",
+     "at": "_security",
+     "contact": "https://www.arcade.ch/.well-known/security.txt",
+     "policy": null
+    },
+    {
+     "domain": "fortinet.com",
+     "org": "FortiSASE",
+     "at": "_security",
+     "contact": "https://www.fortiguard.com/faq/psirt-contact",
+     "policy": "https://www.fortiguard.com/faq/psirt_policy"
+    },
+    {
+     "domain": "gameforge.com",
+     "org": "Gameforge 4D GmbH",
+     "at": "apex",
+     "contact": "mailto:security@gameforge.com",
+     "policy": "https://security.gameforge.com"
+    },
+    {
+     "domain": "group.one",
+     "org": "one.com Group AB and its subsidiaries",
+     "at": "_security",
+     "contact": "mailto:infosec@group.one",
+     "policy": null
+    },
+    {
+     "domain": "hoasted.com",
+     "org": "Hoasted",
+     "at": "_security",
+     "contact": "mailto:security@hostingsecure.com",
+     "policy": "https://www.hoasted.com/vulnerability-disclosure"
+    },
+    {
+     "domain": "hostnet.nl",
+     "org": "Hostnet",
+     "at": "_security",
+     "contact": "mailto:infosec@group.one",
+     "policy": null
+    },
+    {
+     "domain": "miarecki.eu",
+     "org": "Jonatan Miarecki",
+     "at": "_security",
+     "contact": "mailto:security@miarecki.eu",
+     "policy": null
+    },
+    {
+     "domain": "one.com",
+     "org": "One.com",
+     "at": "_security",
+     "contact": "mailto:infosec@group.one",
+     "policy": null
+    },
+    {
+     "domain": "profihost.com",
+     "org": "Profihost",
+     "at": "_security",
+     "contact": "mailto:infosec@group.one",
+     "policy": null
+    },
+    {
+     "domain": "vitroconnect.de",
+     "org": "vitroconnect GmbH",
+     "at": "apex",
+     "contact": "mailto:security@vitroconnect.com",
+     "policy": null
+    }
+   ]
+  },
+  {
+   "id": "registrars-hosting",
+   "label": "Registrars and web hosts",
+   "category": "Internet infrastructure",
+   "description": "Organisations Wikidata lists as domain name registrars, web hosting services or internet service providers.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q1073015",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 346,
+   "adopter_count": 0,
+   "adopters": []
+  },
+  {
+   "id": "csirts",
+   "label": "CSIRTs and security teams",
+   "category": "Security community",
+   "description": "FIRST member teams (domain of each team's published e-mail) and teams Wikidata lists as computer emergency response teams.",
+   "source": {
+    "name": "FIRST member directory + Wikidata",
+    "url": "https://www.first.org/members/teams/",
+    "licence": "public directory"
+   },
+   "checked": "2026-12-09",
+   "swept": 904,
+   "adopter_count": 4,
+   "adopters": [
+    {
+     "domain": "fortinet.com",
+     "org": "FortiGuard",
+     "at": "_security",
+     "contact": "https://www.fortiguard.com/faq/psirt-contact",
+     "policy": "https://www.fortiguard.com/faq/psirt_policy"
+    },
+    {
+     "domain": "open-systems.com",
+     "org": "OS-CERT",
+     "at": "apex",
+     "contact": "mailto:security@open-systems.com",
+     "policy": null
+    },
+    {
+     "domain": "uct.ac.za",
+     "org": "UCT CSIRT",
+     "at": "apex",
+     "contact": "mailto:UCTcsirt@uct.ac.za",
+     "policy": "https://csirt.uct.ac.za/vulnerability-disclosure"
+    },
+    {
+     "domain": "uni-stuttgart.de",
+     "org": "RUS-CERT",
+     "at": "_security",
+     "contact": "noc@uni-stuttgart.de",
+     "policy": null
+    }
+   ]
+  },
+  {
+   "id": "universities",
+   "label": "Universities",
+   "category": "Education",
+   "description": "Universities worldwide on Wikidata (university, public, private and technical universities).",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q3918",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 14430,
+   "adopter_count": 5,
+   "adopters": [
+    {
+     "domain": "ba-bankwirtschaft.de",
+     "org": "University of Cooperative Education for Banking",
+     "at": "_security",
+     "contact": "mailto:security@genoverband.de",
+     "policy": null
+    },
+    {
+     "domain": "hhu.de",
+     "org": "University of Düsseldorf",
+     "at": "apex",
+     "contact": "cert@hhu.de",
+     "policy": "https://www.hhu.de/it-sicherheit"
+    },
+    {
+     "domain": "uct.ac.za",
+     "org": "University of Cape Town",
+     "at": "apex",
+     "contact": "mailto:UCTcsirt@uct.ac.za",
+     "policy": "https://csirt.uct.ac.za/vulnerability-disclosure"
+    },
+    {
+     "domain": "uni-stuttgart.de",
+     "org": "University of Stuttgart",
+     "at": "_security",
+     "contact": "noc@uni-stuttgart.de",
+     "policy": null
+    },
+    {
+     "domain": "vse.cz",
+     "org": "Prague University of Economics and Business",
+     "at": "_security",
+     "contact": "mailto:abuse@vse.cz",
+     "policy": null
+    }
+   ]
+  },
+  {
+   "id": "banks",
+   "label": "Banks and credit unions",
+   "category": "Finance",
+   "description": "Banks, cooperative banks, credit unions and central banks on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q22687",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 3044,
+   "adopter_count": 5,
+   "adopters": [
+    {
+     "domain": "bms-sa.ml",
+     "org": "Malian Solidarity Bank",
+     "at": "_security",
+     "contact": "mailto:tech@bms-sa.ml",
+     "policy": null
+    },
+    {
+     "domain": "starlingbank.com",
+     "org": "Starling Bank",
+     "at": "apex",
+     "contact": "mailto:disclosure@starlingbank.com",
+     "policy": "https://hackerone.com/starling_bank"
+    },
+    {
+     "domain": "sydbank.com",
+     "org": "Sydbank",
+     "at": "apex",
+     "contact": "securitycontact@sydbank.dk",
+     "policy": null
+    },
+    {
+     "domain": "sydbank.dk",
+     "org": "Sydbank",
+     "at": "apex",
+     "contact": "securitycontact@sydbank.dk",
+     "policy": null
+    },
+    {
+     "domain": "tescobank.com",
+     "org": "Tesco Bank",
+     "at": "_security",
+     "contact": "https://tescobank.responsibledisclosure.com/hc/en-us/requests/new",
+     "policy": "https://tescobank.responsibledisclosure.com/hc/en-us"
+    }
+   ]
+  }
+ ]
+}
