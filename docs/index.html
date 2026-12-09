@@ -101,9 +101,7 @@ td code{white-space:nowrap;}
 
 /* in the wild */
 .adopters{display:grid; gap:14px; margin-top:8px;}
-.adopter{background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 22px; display:grid; grid-template-columns:44px 200px 1fr; gap:6px 16px; align-items:center;}
-/* every logo sits in the same square tile, whatever shape the mark itself is */
-.alogo{box-sizing:border-box; width:44px; height:44px; padding:5px; border:1px solid var(--line); border-radius:10px; object-fit:contain; background:#fff;}
+.adopter{background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px 22px; display:grid; grid-template-columns:200px 1fr; gap:6px 24px; align-items:baseline;}
 .adopter .org{font-weight:800; font-size:17px;}
 .adopter .who{font-size:13px; color:var(--muted); margin-top:2px;}
 .adopter .rec{background:var(--bg-tint); border:0; border-radius:8px; padding:9px 12px; font-family:var(--mono); font-size:12.5px; font-weight:500; text-transform:none; letter-spacing:0; color:var(--accent-deep); overflow-x:auto; white-space:nowrap;}
@@ -202,8 +200,7 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
   .cards{grid-template-columns:1fr;}
   .deploy-grid{grid-template-columns:1fr;}
   .gen-grid{grid-template-columns:1fr;}
-  .adopter{grid-template-columns:44px 1fr; gap:8px 12px;}
-  .adopter .rec{grid-column:1 / -1;}
+  .adopter{grid-template-columns:1fr; gap:8px;}
   .sectors{grid-template-columns:1fr;}
   .sector-list li{grid-template-columns:1fr;} .sector-list .so{text-align:left;}
   footer .wrap{grid-template-columns:1fr; gap:24px;}
@@ -619,42 +616,35 @@ footer .copy{max-width:1080px; margin:34px auto 0; padding-top:20px; border-top:
     <p class="sec-lede">A sample of the organizations already resolving to a security contact through DNS Security TXT. Each record below is live and can be verified with a single <code>dig</code>.</p>
     <div class="adopters">
       <div class="adopter">
-        <img class="alogo" src="logos/first.org.webp" width="32" height="32" alt="" loading="lazy" decoding="async">
         <div><div class="org">first.org</div><div class="who">FIRST, the Forum of Incident Response and Security Teams</div></div>
         <div class="rec">_security.first.org TXT "security_contact=https://first.org/.well-known/security.txt"</div>
       </div>
       <div class="adopter">
-        <img class="alogo" src="logos/defcon.org.webp" width="32" height="32" alt="" loading="lazy" decoding="async">
         <div><div class="org">defcon.org</div><div class="who">DEF CON, the world's largest hacker conference</div></div>
         <div class="rec">defcon.org TXT "security_contact=mailto:security@defcon.org"</div>
       </div>
       <div class="adopter">
-        <img class="alogo" src="logos/gov.uk.webp" width="32" height="32" alt="" loading="lazy" decoding="async">
         <div><div class="org">gov.uk</div><div class="who">The UK government's central vulnerability reporting service</div></div>
         <div class="rec">_security.gov.uk TXT "security_contact=https://vulnerability-reporting.service.security.gov.uk"</div>
       </div>
       <div class="adopter">
-        <img class="alogo" src="logos/sidnlabs.nl.webp" width="32" height="32" alt="" loading="lazy" decoding="async">
         <div><div class="org">sidnlabs.nl</div><div class="who">SIDN Labs, research arm of the .nl registry operator</div></div>
         <div class="rec">_security.sidnlabs.nl TXT "security_contact=https://check.sidnlabs.nl/.well-known/security.txt"</div>
       </div>
       <div class="adopter">
-        <img class="alogo" src="logos/a16z.com.webp" width="32" height="32" alt="" loading="lazy" decoding="async">
         <div><div class="org">a16z.com</div><div class="who">Andreessen Horowitz</div></div>
         <div class="rec">_security.a16z.com TXT "security_contact=mailto:cirt@a16z.com"</div>
       </div>
       <div class="adopter">
-        <img class="alogo" src="logos/ethereum.org.webp" width="32" height="32" alt="" loading="lazy" decoding="async">
         <div><div class="org">ethereum.org</div><div class="who">The Ethereum Foundation</div></div>
         <div class="rec">_security.ethereum.org TXT "security_contact=https://bounty.ethereum.org"</div>
       </div>
       <div class="adopter">
-        <img class="alogo" src="logos/abc.net.au.webp" width="32" height="32" alt="" loading="lazy" decoding="async">
         <div><div class="org">abc.net.au</div><div class="who">ABC, the Australian Broadcasting Corporation</div></div>
         <div class="rec">abc.net.au TXT "security_contact=https://ab.co/security-contact"</div>
       </div>
     </div>
-    <p class="wild-note">Resolve any domain's security contact yourself at <a href="https://lookup.disclose.io">lookup.disclose.io</a>. <a href="https://logo.dev" rel="noopener">Logos provided by Logo.dev</a>.</p>
+    <p class="wild-note">Resolve any domain's security contact yourself at <a href="https://lookup.disclose.io">lookup.disclose.io</a>.</p>
   </div>
 </section>
 
