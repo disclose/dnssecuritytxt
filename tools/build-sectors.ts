@@ -72,7 +72,7 @@ const block = `${START}
   <div class="wrap">
     <p class="eyebrow">By sector</p>
     <h2>Who publishes it, sector by sector</h2>
-    <p class="sec-lede">We take public member lists for whole sectors and look up every domain in DNS. ${fmt(total)} organizations publish across ${groups.length === 1 ? "this sector" : `these ${groups.length} sectors`}, out of ${fmt(swept)} domains checked. Every count links to the list it came from.</p>
+    <p class="sec-lede">We take public member lists for whole sectors and look up every domain in DNS. We checked ${fmt(swept)} domains in ${groups.length + zero.length} sectors; ${fmt(total)} organizations publish, in the ${groups.length === 1 ? "sector" : `${groups.length} sectors`} below. Every count links to the list it came from.</p>
     <div class="sectors">
 ${groups.map(card).join("\n")}
     </div>${zeroNote}
