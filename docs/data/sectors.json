@@ -314,6 +314,247 @@
      "policy": "https://tescobank.responsibledisclosure.com/hc/en-us"
     }
    ]
+  },
+  {
+   "id": "tld-registries",
+   "label": "TLD registries",
+   "category": "Internet infrastructure",
+   "description": "Country-code TLD registries from the IANA root zone database, plus registries and NICs on Wikidata.",
+   "source": {
+    "name": "IANA root zone database + Wikidata",
+    "url": "https://www.iana.org/domains/root/db",
+    "licence": "public"
+   },
+   "checked": "2026-12-09",
+   "swept": 232,
+   "adopter_count": 0,
+   "adopters": []
+  },
+  {
+   "id": "telecoms",
+   "label": "Telecoms",
+   "category": "Internet infrastructure",
+   "description": "Telecommunications and telephone companies on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q2401749",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 408,
+   "adopter_count": 0,
+   "adopters": []
+  },
+  {
+   "id": "public-broadcasters",
+   "label": "Public broadcasters and newspapers",
+   "category": "Media",
+   "description": "Public broadcasters, media companies and newspapers on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q1126006",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 8950,
+   "adopter_count": 1,
+   "adopters": [
+    {
+     "domain": "abc.net.au",
+     "org": "Australian Broadcasting Corporation",
+     "at": "apex",
+     "contact": "https://ab.co/security-contact",
+     "policy": "https://ab.co/security-guidelines"
+    }
+   ]
+  },
+  {
+   "id": "government-agencies",
+   "label": "Government agencies worldwide",
+   "category": "Government",
+   "description": "Organisations Wikidata lists as government agencies or government organisations.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q327333",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 11545,
+   "adopter_count": 4,
+   "adopters": [
+    {
+     "domain": "inocar.mil.ec",
+     "org": "Oceanographic Institute of the Ecuadorian Navy",
+     "at": "_security",
+     "contact": "mailto:freddy.merchan@inocar.mil.ec",
+     "policy": null
+    },
+    {
+     "domain": "oaic.gov.au",
+     "org": "Office of the Australian Information Commissioner",
+     "at": "_security",
+     "contact": "mailto:vulnerabilitydisclosure@dewr.gov.au",
+     "policy": "https://www.dewr.gov.au/using-site/vulnerability-disclosure-policy"
+    },
+    {
+     "domain": "security.gov.uk",
+     "org": "Government Cyber Coordination Centre",
+     "at": "_security",
+     "contact": "https://vulnerability-reporting.service.security.gov.uk/submit",
+     "policy": "https://vulnerability-reporting.service.security.gov.uk/.well-known/security.txt"
+    },
+    {
+     "domain": "wgea.gov.au",
+     "org": "Equal Opportunity for Women in the Workplace Agency",
+     "at": "_security",
+     "contact": "mailto:vulnerabilitydisclosure@dewr.gov.au",
+     "policy": "https://www.dewr.gov.au/using-site/vulnerability-disclosure-policy"
+    }
+   ]
+  },
+  {
+   "id": "intl-orgs",
+   "label": "International organisations",
+   "category": "Government",
+   "description": "International organisations on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q484652",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 959,
+   "adopter_count": 0,
+   "adopters": []
+  },
+  {
+   "id": "software",
+   "label": "Software companies",
+   "category": "Technology",
+   "description": "Software companies on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q1058914",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 2528,
+   "adopter_count": 1,
+   "adopters": [
+    {
+     "domain": "payhawk.com",
+     "org": "Payhawk",
+     "at": "_security",
+     "contact": "mailto:security@payhawk.com",
+     "policy": "https://payhawk.com/security/disclosure"
+    }
+   ]
+  },
+  {
+   "id": "insurance",
+   "label": "Insurers",
+   "category": "Finance",
+   "description": "Insurance companies on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q2143354",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 565,
+   "adopter_count": 0,
+   "adopters": []
+  },
+  {
+   "id": "exchanges",
+   "label": "Stock exchanges",
+   "category": "Finance",
+   "description": "Stock exchanges on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q11691",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 733,
+   "adopter_count": 1,
+   "adopters": [
+    {
+     "domain": "janestreet.com",
+     "org": "Jane Street Capital",
+     "at": "apex",
+     "contact": "mailto:security-txt-ea6d70@janestreet.com",
+     "policy": null
+    }
+   ]
+  },
+  {
+   "id": "hospitals",
+   "label": "Hospitals",
+   "category": "Health",
+   "description": "Hospitals on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q16917",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 10656,
+   "adopter_count": 0,
+   "adopters": []
+  },
+  {
+   "id": "airlines",
+   "label": "Airlines",
+   "category": "Transport",
+   "description": "Airlines on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q46970",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 1650,
+   "adopter_count": 0,
+   "adopters": []
+  },
+  {
+   "id": "fediverse",
+   "label": "Mastodon instances",
+   "category": "Community",
+   "description": "Mastodon servers Wikidata lists, swept at their own domain.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q72705885",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 97,
+   "adopter_count": 0,
+   "adopters": []
+  },
+  {
+   "id": "hacker-conferences",
+   "label": "Hacker conferences",
+   "category": "Security community",
+   "description": "Hacker conventions on Wikidata.",
+   "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/wiki/Q113880369",
+    "licence": "CC0"
+   },
+   "checked": "2026-12-09",
+   "swept": 31,
+   "adopter_count": 1,
+   "adopters": [
+    {
+     "domain": "defcon.org",
+     "org": "DEF CON",
+     "at": "apex",
+     "contact": "mailto:security@defcon.org",
+     "policy": "https://defcon.org/html/links/disclosure-policy.html"
+    }
+   ]
   }
  ]
 }
